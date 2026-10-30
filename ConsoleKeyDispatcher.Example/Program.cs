@@ -44,6 +44,12 @@ internal class Program
             },
             "Throw Async Exception");
 
+        if (ConsoleKeyDispatcher.CanReadKeys is false)
+        {
+            Console.WriteLine("Key input is not available (e.g. nohup or redirected input). Exiting.");
+            return;
+        }
+
         Console.WriteLine("Press 'H' for help. Press 'Escape' to exit.");
         ConsoleKeyDispatcher.KeepDispatching();
     }

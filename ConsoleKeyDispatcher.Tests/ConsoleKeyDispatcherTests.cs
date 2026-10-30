@@ -393,6 +393,18 @@ public class ConsoleKeyDispatcherTests
     }
 
     [TestMethod]
+    public void CanReadKeys_InputRedirected_ReturnsFalse()
+    {
+        // 테스트 러너는 보통 표준 입력을 리디렉션한 채로 실행되므로 리디렉션된 경우만 검증합니다.
+        if (Console.IsInputRedirected is false)
+        {
+            Assert.Inconclusive("Standard input is not redirected in this test environment.");
+        }
+
+        Assert.IsFalse(ConsoleKeyDispatcher.CanReadKeys);
+    }
+
+    [TestMethod]
     [Timeout(5000)]
     public void JoinBackgroundDispatching_NotStarted_ReturnsImmediately()
     {

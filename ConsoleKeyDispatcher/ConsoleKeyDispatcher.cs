@@ -93,6 +93,38 @@ public static class ConsoleKeyDispatcher
     public static IEnumerable<(ConsoleKey key, string? name)> HandlerNames => HandlerNamesByKey.Select(kv => (kv.Key, kv.Value));
 
     /// <summary>
+    /// 현재 실행 환경에서 콘솔 키 입력을 읽을 수 있는지 여부입니다.
+    /// nohup이나 서비스로 실행했거나 표준 입력을 리디렉션한 경우처럼 콘솔 입력이 없는 환경에서는 false입니다.
+    /// false인 환경에서 디스패칭을 시도하면 <see cref="InvalidOperationException"/>이 발생하므로, 미리 검사해서 다른 분기로 처리하세요.
+    /// </summary>
+    public static bool CanReadKeys
+    {
+        get
+        {
+            if (Console.IsInputRedirected)
+            {
+                return false;
+            }
+
+            // 콘솔 자체가 없는 경우는 IsInputRedirected만으로 다 잡히지 않으므로,
+            // 입력을 소비하지 않는 KeyAvailable을 시험 삼아 읽어 봅니다.
+            try
+            {
+                _ = Console.KeyAvailable;
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
     /// 등록된 핸들러들의 키와 이름을 JSON 문자열로 반환합니다.
     /// Handlers 프로퍼티 아래에 Key와 Name을 가지는 객체의 배열 형태이며, 이름이 없는 핸들러의 Name은 null입니다.
     /// </summary>

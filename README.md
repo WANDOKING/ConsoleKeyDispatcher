@@ -10,6 +10,7 @@ ConsoleKeyDispatcher는 콘솔 애플리케이션에서 키 입력에 따라 다
 - ESC(기본) 또는 지정한 키로 종료
 - 키 입력이 있을 때만 핸들러 실행 또는 무한 디스패칭 루프 지원
 - 등록되지 않은 키 입력 및 핸들러 실행 중 발생한 예외를 이벤트로 통지
+- nohup 등 키 입력을 읽을 수 없는 실행 환경을 미리 검사
 
 ## 사용 예시
 
@@ -61,6 +62,12 @@ ConsoleKeyDispatcher.BindAsyncHandler(
         throw new TimeoutException("Async operation timed out.");
     },
     "Throw Async Exception");
+
+if (ConsoleKeyDispatcher.CanReadKeys is false)
+{
+    Console.WriteLine("Key input is not available (e.g. nohup or redirected input). Exiting.");
+    return;
+}
 
 Console.WriteLine("Press 'H' for help. Press 'Escape' to exit.");
 ConsoleKeyDispatcher.KeepDispatching();
@@ -135,6 +142,32 @@ DoOtherWork();
 
 // ESC 입력으로 디스패칭이 종료될 때까지 기다립니다.
 ConsoleKeyDispatcher.JoinBackgroundDispatching();
+```
+
+## 키 입력을 읽을 수 없는 환경
+
+`nohup`으로 실행하거나, 서비스로 실행하거나, 표준 입력을 파이프·파일로 리디렉션하면 콘솔 키 입력을 읽을 수 없습니다.
+이 상태에서 디스패칭을 시도하면 `InvalidOperationException`이 발생하고, 특히 `StartBackgroundDispatching()`으로 실행 중이라면 이 예외를 받아줄 곳이 없어 프로세스가 종료됩니다.
+
+`CanReadKeys`로 미리 검사해서 다른 분기로 처리할 수 있습니다.
+
+```csharp
+if (ConsoleKeyDispatcher.CanReadKeys)
+{
+    ConsoleKeyDispatcher.KeepDispatching();
+}
+else
+{
+    // 키 입력 없이 동작하는 분기입니다. 예를 들어 종료 신호를 기다립니다.
+    using var exit = new ManualResetEventSlim();
+    using var registration = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+    {
+        context.Cancel = true;
+        exit.Set();
+    });
+
+    exit.Wait();
+}
 ```
 
 ## 핸들러 예외 처리
