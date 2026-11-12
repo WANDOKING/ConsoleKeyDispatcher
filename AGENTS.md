@@ -1,6 +1,6 @@
 # AGENTS.md
 
-콘솔 키 입력에 핸들러를 바인딩하는 .NET 8 라이브러리이며, NuGet 패키지 `ConsoleKeyDispatcher`로 배포됩니다.
+콘솔 키 입력에 핸들러를 바인딩하는 .NET 라이브러리이며, NuGet 패키지 `ConsoleKeyDispatcher`로 배포됩니다.
 
 ## 배포 흐름
 

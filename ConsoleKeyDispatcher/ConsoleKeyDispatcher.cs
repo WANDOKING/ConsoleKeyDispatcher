@@ -1,5 +1,6 @@
 ﻿namespace ConsoleKeyUtils;
 
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -51,15 +52,38 @@ public class HandlerExceptionEventArgs : EventArgs
 }
 
 /// <summary>
+/// 설명의 포맷입니다.
+/// </summary>
+public enum DescriptionFormat
+{
+    /// <summary>
+    /// 테이블 형태의 설명 포맷입니다.
+    /// </summary>
+    Table,
+
+    /// <summary>
+    /// JSON 형태의 설명 포맷입니다.
+    /// </summary>
+    Json,
+}
+
+/// <summary>
 /// 콘솔 키 입력에 따른 핸들러를 등록하고 실행하는 디스패처입니다.
 /// </summary>
 public static class ConsoleKeyDispatcher
 {
     private const string BackgroundDispatchingThreadName = "ConsoleKeyDispatcher";
 
+    private const string AnsiEscape = "\u001b";
+    private const string AnsiBrightBlueForeground = AnsiEscape + "[94m";
+    private const string AnsiResetColor = AnsiEscape + "[0m";
+
     private static readonly Dictionary<ConsoleKey, string?> HandlerNamesByKey = new Dictionary<ConsoleKey, string?>();
     private static readonly Dictionary<ConsoleKey, Func<Task>> AsyncHandlersByKey = new Dictionary<ConsoleKey, Func<Task>>();
     private static readonly Dictionary<ConsoleKey, Action> SyncHandlersByKey = new Dictionary<ConsoleKey, Action>();
+    private static CancellationTokenSource exitDispatchingSource = new CancellationTokenSource();
+    private static Thread? backgroundDispatchingThread;
+
     private static readonly JsonSerializerOptions CompactJsonOptions = new JsonSerializerOptions
     {
         WriteIndented = false,
@@ -73,9 +97,6 @@ public static class ConsoleKeyDispatcher
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
-
-    private static CancellationTokenSource exitDispatchingSource = new CancellationTokenSource();
-    private static Thread? backgroundDispatchingThread;
 
     /// <summary>
     /// 등록되지 않은 키가 입력되었을 때 발생하는 이벤트입니다.
@@ -141,6 +162,64 @@ public static class ConsoleKeyDispatcher
     }
 
     /// <summary>
+    /// 등록된 핸들러들의 키와 이름을 테이블 문자열로 반환합니다.
+    /// 첫 줄은 KEY, NAME 헤더이고, 이후 핸들러마다 한 줄씩 키 열을 가장 긴 키 이름에 맞춰 정렬합니다.
+    /// 이름이 없는 핸들러의 이름은 "-"로 표시하며, 마지막 줄 끝에는 줄바꿈을 붙이지 않습니다.
+    /// </summary>
+    /// <param name="colorKeys">
+    /// 출력 내용에 색을 칠할지 여부입니다. 기본값은 false입니다.
+    /// 출력이 파일이나 파이프로 리디렉션되면 이스케이프 문자가 그대로 남으므로, 콘솔에 직접 출력할 때만 사용하세요.
+    /// </param>
+    /// <returns>등록된 핸들러들의 키와 이름을 담은 테이블 문자열입니다.</returns>
+    public static string GetTableDescriptions(bool colorKeys = false)
+    {
+        const string KeyHeader = "KEY";
+        const string NameHeader = "NAME";
+        const string ColumnGap = "  ";
+
+        var rows = HandlerNamesByKey.Select(kv => (Key: kv.Key.ToString(), Name: kv.Value ?? "-")).ToList();
+
+        // NOTE: 키 이름은 ConsoleKey 열거형 이름이라 항상 ASCII이므로 문자 수로 정렬해도 어긋나지 않습니다.
+        // 이름 열은 마지막 열이라 한글처럼 폭이 넓은 문자가 있어도 정렬에 영향을 주지 않습니다.
+        int keyWidth = rows.Select(row => row.Key.Length).Append(KeyHeader.Length).Max();
+
+        var builder = new StringBuilder();
+
+        AppendRow(KeyHeader, NameHeader, colorKey: false);
+
+        foreach (var row in rows)
+        {
+            builder.AppendLine();
+            AppendRow(row.Key, row.Name, colorKeys);
+        }
+
+        return builder.ToString();
+
+
+        void AppendRow(string key, string name, bool colorKey)
+        {
+            // 키
+            if (colorKey)
+            {
+                builder.Append(AnsiBrightBlueForeground).Append(key).Append(AnsiResetColor);
+            }
+            else
+            {
+                builder.Append(key);
+            }
+
+            // 키 정렬 공백
+            builder.Append(' ', keyWidth - key.Length);
+
+            // 열 구분 공백
+            builder.Append(ColumnGap);
+
+            // 이름
+            builder.Append(name);
+        }
+    }
+
+    /// <summary>
     /// 비동기 핸들러를 등록합니다.
     /// </summary>
     /// <param name="key">입력 키입니다.</param>
@@ -192,13 +271,22 @@ public static class ConsoleKeyDispatcher
     }
 
     /// <summary>
-    /// <see cref="GetJsonDescriptions(bool)"/>의 결과를 콘솔에 출력하는 핸들러를 등록합니다.
+    /// 등록된 모든 핸들러들의 키와 설명 목록을 콘솔에 출력하는 핸들러를 등록합니다.
     /// </summary>
     /// <param name="key">입력 키입니다.</param>
-    /// <param name="indented">출력할 JSON의 들여쓰기 여부입니다. 기본값은 true입니다.</param>
-    public static void BindHelpHandler(ConsoleKey key = ConsoleKey.H, bool indented = true)
+    /// <param name="format">출력할 형식입니다.</param>
+    public static void BindHelpHandler(ConsoleKey key = ConsoleKey.H, DescriptionFormat format = DescriptionFormat.Table)
     {
-        BindHandler(key, () => Console.WriteLine(GetJsonDescriptions(indented)), "Help Handler");
+        const string HelpHandlerName = "Help Handler";
+
+        Action helpHandler = format switch
+        {
+            DescriptionFormat.Table => static () => Console.WriteLine(GetTableDescriptions(colorKeys: CanUseConsoleColors())),
+            DescriptionFormat.Json => static () => Console.WriteLine(GetJsonDescriptions(indented: true)),
+            _ => throw new ArgumentOutOfRangeException(nameof(format), "Invalid description format."),
+        };
+
+        BindHandler(key, helpHandler, HelpHandlerName);
     }
 
     /// <summary>
@@ -408,5 +496,14 @@ public static class ConsoleKeyDispatcher
     public static void JoinBackgroundDispatching()
     {
         backgroundDispatchingThread?.Join();
+    }
+
+    /// <summary>
+    /// 콘솔 출력에 ANSI 색을 써도 되는지 여부입니다.
+    /// 출력이 리디렉션되었거나 NO_COLOR 환경 변수(https://no-color.org)가 설정되어 있으면 false입니다.
+    /// </summary>
+    private static bool CanUseConsoleColors()
+    {
+        return Console.IsOutputRedirected is false && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"));
     }
 }
