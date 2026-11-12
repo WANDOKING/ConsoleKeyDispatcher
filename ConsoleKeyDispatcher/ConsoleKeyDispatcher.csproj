@@ -7,6 +7,9 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
 
+    <!-- Native AOT/트리밍 환경에서 동작하지 않는 API(리플렉션 기반 직렬화 등)를 빌드 경고로 잡습니다 -->
+    <IsAotCompatible>true</IsAotCompatible>
+
     <!-- NuGet Packaging Properties -->
     <PackageId>ConsoleKeyDispatcher</PackageId>
     <Version>2.2.0</Version>

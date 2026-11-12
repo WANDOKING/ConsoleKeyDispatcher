@@ -3,6 +3,7 @@
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 /// <summary>
 /// 등록되지 않은 키가 입력되었을 때 발생하는 이벤트의 인자입니다.
@@ -84,19 +85,19 @@ public static class ConsoleKeyDispatcher
     private static CancellationTokenSource exitDispatchingSource = new CancellationTokenSource();
     private static Thread? backgroundDispatchingThread;
 
-    private static readonly JsonSerializerOptions CompactJsonOptions = new JsonSerializerOptions
+    private static readonly HandlerDescriptionsJsonContext CompactJsonContext = new HandlerDescriptionsJsonContext(new JsonSerializerOptions
     {
         WriteIndented = false,
 
         // 한글 등 비 ASCII 핸들러 이름이 \uXXXX로 이스케이프되지 않고 그대로 출력되도록 합니다.
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
+    });
 
-    private static readonly JsonSerializerOptions IndentedJsonOptions = new JsonSerializerOptions
+    private static readonly HandlerDescriptionsJsonContext IndentedJsonContext = new HandlerDescriptionsJsonContext(new JsonSerializerOptions
     {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
+    });
 
     /// <summary>
     /// 등록되지 않은 키가 입력되었을 때 발생하는 이벤트입니다.
@@ -153,12 +154,12 @@ public static class ConsoleKeyDispatcher
     /// <returns>등록된 핸들러들의 키와 이름을 담은 JSON 문자열입니다.</returns>
     public static string GetJsonDescriptions(bool indented = true)
     {
-        var descriptions = new
-        {
-            Handlers = HandlerNamesByKey.Select(kv => new { Key = kv.Key.ToString(), Name = kv.Value }).ToArray(),
-        };
+        var descriptions = new HandlerDescriptions(
+            HandlerNamesByKey.Select(kv => new HandlerDescription(kv.Key.ToString(), kv.Value)).ToArray());
 
-        return JsonSerializer.Serialize(descriptions, indented ? IndentedJsonOptions : CompactJsonOptions);
+        // 리플렉션 대신 소스 생성기가 만든 메타데이터로 직렬화해서 Native AOT/트리밍 환경에서도 동작합니다.
+        var context = indented ? IndentedJsonContext : CompactJsonContext;
+        return JsonSerializer.Serialize(descriptions, context.HandlerDescriptions);
     }
 
     /// <summary>
@@ -506,4 +507,41 @@ public static class ConsoleKeyDispatcher
     {
         return Console.IsOutputRedirected is false && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"));
     }
+}
+
+/// <summary>
+/// <see cref="ConsoleKeyDispatcher.GetJsonDescriptions(bool)"/>가 출력하는 JSON의 최상위 객체입니다.
+/// </summary>
+internal sealed class HandlerDescriptions
+{
+    public HandlerDescriptions(HandlerDescription[] handlers)
+    {
+        Handlers = handlers;
+    }
+
+    public HandlerDescription[] Handlers { get; }
+}
+
+/// <summary>
+/// 등록된 핸들러 하나의 키와 이름입니다.
+/// </summary>
+internal sealed class HandlerDescription
+{
+    public HandlerDescription(string key, string? name)
+    {
+        Key = key;
+        Name = name;
+    }
+
+    public string Key { get; }
+
+    public string? Name { get; }
+}
+
+/// <summary>
+/// <see cref="HandlerDescriptions"/>의 JSON 직렬화 메타데이터를 컴파일 시점에 생성하는 컨텍스트입니다.
+/// </summary>
+[JsonSerializable(typeof(HandlerDescriptions))]
+internal sealed partial class HandlerDescriptionsJsonContext : JsonSerializerContext
+{
 }
