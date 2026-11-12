@@ -1,4 +1,4 @@
-﻿namespace Example;
+﻿namespace ConsoleKeyDispatcher.Example;
 
 using ConsoleKeyUtils;
 
@@ -24,19 +24,24 @@ internal class Program
 
         ConsoleKeyDispatcher.BindHandler(ConsoleKey.B, () => Console.WriteLine(DateTime.Now), "Print DateTime.Now");
 
-        ConsoleKeyDispatcher.BindAsyncHandler(ConsoleKey.C, async () =>
+        ConsoleKeyDispatcher.BindHandler(ConsoleKey.C, () =>
+        {
+            Console.Clear();
+        }, "Console Clear");
+
+        ConsoleKeyDispatcher.BindAsyncHandler(ConsoleKey.D, async () =>
         {
             await Task.Delay(1000);
             Console.WriteLine("Async operation completed after 1 second.");
         }, "Async Operation");
 
         ConsoleKeyDispatcher.BindHandler(
-            ConsoleKey.D,
+            ConsoleKey.E,
             () => throw new InvalidOperationException("Something went wrong."),
             "Throw Exception");
 
         ConsoleKeyDispatcher.BindAsyncHandler(
-            ConsoleKey.E,
+            ConsoleKey.F,
             async () =>
             {
                 await Task.Delay(100);
