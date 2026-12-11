@@ -26,6 +26,7 @@
 - 콘솔 전용 라이브러리라 `SynchronizationContext`가 없으므로 `await`는 `ConfigureAwait` 없이 씁니다.
 - 이벤트 인자는 `EventArgs`를 상속한 일반 클래스와 기존 생성자로 작성합니다. record는 `EventArgs`를 상속할 수 없고, 기본 생성자(primary constructor)는 매개변수가 readonly가 아니어서 쓰지 않습니다.
 - XML 문서 주석과 코드 주석은 한국어, 예외 메시지는 영어로 씁니다.
+- 파일 인코딩은 BOM 없는 UTF-8입니다(`.editorconfig`의 `charset = utf-8`). Visual Studio에서 새 파일을 만들면 BOM이 붙을 수 있으니 확인합니다.
 - `KeyDispatcher`는 전역 상태를 가진 static 클래스입니다. 새 상태를 추가하면 `Reset()`에서도 초기화하고, 테스트 클래스는 `[TestInitialize]`에서 `Reset()`을 호출합니다.
 
 ## 문서

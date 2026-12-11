@@ -1,4 +1,4 @@
-﻿namespace ConsoleKeyDispatcher;
+namespace ConsoleKeyDispatcher;
 
 using System.Text;
 using System.Text.Encodings.Web;
