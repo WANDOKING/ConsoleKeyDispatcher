@@ -1,4 +1,4 @@
-namespace ConsoleKeyDispatcher.Example;
+﻿namespace ConsoleKeyDispatcher.Example;
 
 internal class Program
 {

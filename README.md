@@ -1,4 +1,4 @@
-# ConsoleKeyDispatcher
+﻿# ConsoleKeyDispatcher
 
 ConsoleKeyDispatcher는 콘솔 애플리케이션에서 키 입력에 따라 다양한 액션(동기/비동기 핸들러)을 손쉽게 등록하고 실행할 수 있도록 도와주는 도구입니다.
 

@@ -1,4 +1,4 @@
-namespace ConsoleKeyDispatcher.Tests;
+﻿namespace ConsoleKeyDispatcher.Tests;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 

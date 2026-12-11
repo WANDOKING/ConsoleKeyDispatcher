@@ -1,7 +1,7 @@
-namespace ConsoleKeyDispatcher.Tests;
+﻿namespace ConsoleKeyDispatcher.Tests;
 
-using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Text.Json;
 
 [TestClass]
 public class GetJsonDescriptionsTests
