@@ -1,4 +1,4 @@
-namespace ConsoleKeyUtils.Tests;
+namespace ConsoleKeyDispatcher.Tests;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -12,7 +12,7 @@ public class GetTableDescriptionsTests
     [TestInitialize]
     public void TestInitialize()
     {
-        ConsoleKeyDispatcher.Reset();
+        KeyDispatcher.Reset();
     }
 
     [TestMethod]
@@ -26,7 +26,7 @@ public class GetTableDescriptionsTests
     [TestMethod]
     public void GetTableDescriptions_SingleHandler_ReturnsHeaderAndRow()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
 
         var lines = GetLines();
 
@@ -36,8 +36,8 @@ public class GetTableDescriptionsTests
     [TestMethod]
     public void GetTableDescriptions_MultipleHandlers_AlignsNameColumnToLongestKey()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
-        ConsoleKeyDispatcher.BindExitHandler(ConsoleKey.Escape);
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindExitHandler(ConsoleKey.Escape);
 
         var lines = GetLines();
 
@@ -50,7 +50,7 @@ public class GetTableDescriptionsTests
     [TestMethod]
     public void GetTableDescriptions_HandlerWithoutName_ShowsDash()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { });
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { });
 
         var lines = GetLines();
 
@@ -60,7 +60,7 @@ public class GetTableDescriptionsTests
     [TestMethod]
     public void GetTableDescriptions_AsyncHandler_IsIncluded()
     {
-        ConsoleKeyDispatcher.BindAsyncHandler(ConsoleKey.B, () => Task.CompletedTask, "AsyncB");
+        KeyDispatcher.BindAsyncHandler(ConsoleKey.B, () => Task.CompletedTask, "AsyncB");
 
         var lines = GetLines();
 
@@ -70,7 +70,7 @@ public class GetTableDescriptionsTests
     [TestMethod]
     public void GetTableDescriptions_NonAsciiName_IsWrittenAsIs()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "인사하기");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "인사하기");
 
         var lines = GetLines();
 
@@ -80,9 +80,9 @@ public class GetTableDescriptionsTests
     [TestMethod]
     public void GetTableDescriptions_DoesNotEndWithNewLine()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
 
-        var table = ConsoleKeyDispatcher.GetTableDescriptions();
+        var table = KeyDispatcher.GetTableDescriptions();
 
         Assert.IsFalse(table.EndsWith(Environment.NewLine, StringComparison.Ordinal));
     }
@@ -90,9 +90,9 @@ public class GetTableDescriptionsTests
     [TestMethod]
     public void GetTableDescriptions_Default_ContainsNoEscapeSequence()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
 
-        var table = ConsoleKeyDispatcher.GetTableDescriptions();
+        var table = KeyDispatcher.GetTableDescriptions();
 
         Assert.IsFalse(table.Contains(Escape, StringComparison.Ordinal));
     }
@@ -100,7 +100,7 @@ public class GetTableDescriptionsTests
     [TestMethod]
     public void GetTableDescriptions_ColorKeys_WrapsOnlyRowKeysInBrightBlue()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
 
         var lines = GetLines(colorKeys: true);
 
@@ -111,19 +111,19 @@ public class GetTableDescriptionsTests
     [TestMethod]
     public void GetTableDescriptions_ColorKeys_KeepsSameAlignmentAsPlainTable()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
-        ConsoleKeyDispatcher.BindExitHandler(ConsoleKey.Escape);
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.F1, () => { });
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindExitHandler(ConsoleKey.Escape);
+        KeyDispatcher.BindHandler(ConsoleKey.F1, () => { });
 
-        var colored = ConsoleKeyDispatcher.GetTableDescriptions(colorKeys: true);
+        var colored = KeyDispatcher.GetTableDescriptions(colorKeys: true);
 
         Assert.AreEqual(
-            ConsoleKeyDispatcher.GetTableDescriptions(),
+            KeyDispatcher.GetTableDescriptions(),
             colored.Replace(BrightBlue, string.Empty, StringComparison.Ordinal).Replace(Reset, string.Empty, StringComparison.Ordinal));
     }
 
     private static string[] GetLines(bool colorKeys = false)
     {
-        return ConsoleKeyDispatcher.GetTableDescriptions(colorKeys).Split(Environment.NewLine);
+        return KeyDispatcher.GetTableDescriptions(colorKeys).Split(Environment.NewLine);
     }
 }

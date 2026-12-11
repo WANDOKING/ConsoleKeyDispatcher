@@ -1,4 +1,4 @@
-﻿namespace ConsoleKeyUtils;
+﻿namespace ConsoleKeyDispatcher;
 
 using System.Text;
 using System.Text.Encodings.Web;
@@ -71,7 +71,7 @@ public enum DescriptionFormat
 /// <summary>
 /// 콘솔 키 입력에 따른 핸들러를 등록하고 실행하는 디스패처입니다.
 /// </summary>
-public static class ConsoleKeyDispatcher
+public static class KeyDispatcher
 {
     private const string BackgroundDispatchingThreadName = "ConsoleKeyDispatcher";
 
@@ -510,7 +510,7 @@ public static class ConsoleKeyDispatcher
 }
 
 /// <summary>
-/// <see cref="ConsoleKeyDispatcher.GetJsonDescriptions(bool)"/>가 출력하는 JSON의 최상위 객체입니다.
+/// <see cref="KeyDispatcher.GetJsonDescriptions(bool)"/>가 출력하는 JSON의 최상위 객체입니다.
 /// </summary>
 internal sealed class HandlerDescriptions
 {

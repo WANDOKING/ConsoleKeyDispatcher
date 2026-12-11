@@ -26,13 +26,9 @@
 - 콘솔 전용 라이브러리라 `SynchronizationContext`가 없으므로 `await`는 `ConfigureAwait` 없이 씁니다.
 - 이벤트 인자는 `EventArgs`를 상속한 일반 클래스와 기존 생성자로 작성합니다. record는 `EventArgs`를 상속할 수 없고, 기본 생성자(primary constructor)는 매개변수가 readonly가 아니어서 쓰지 않습니다.
 - XML 문서 주석과 코드 주석은 한국어, 예외 메시지는 영어로 씁니다.
-- `ConsoleKeyDispatcher`는 전역 상태를 가진 static 클래스입니다. 새 상태를 추가하면 `Reset()`에서도 초기화하고, 테스트 클래스는 `[TestInitialize]`에서 `Reset()`을 호출합니다.
+- `KeyDispatcher`는 전역 상태를 가진 static 클래스입니다. 새 상태를 추가하면 `Reset()`에서도 초기화하고, 테스트 클래스는 `[TestInitialize]`에서 `Reset()`을 호출합니다.
 
 ## 문서
 
 - `README.md`는 NuGet 패키지 페이지에도 그대로 실립니다. public API를 바꾸면 같은 커밋에서 README를 갱신합니다.
 - README의 "예제 코드"는 `ConsoleKeyDispatcher.Example/Program.cs`의 `Main` 본문과 같게 유지합니다.
-
-## TODO
-
-- **네임스페이스와 클래스 이름 정리**: 네임스페이스와 클래스가 같은 이름이면 충돌하므로 네임스페이스를 임시로 `ConsoleKeyUtils`로 두었습니다. 그래서 패키지 ID(`ConsoleKeyDispatcher`)와 네임스페이스가 어긋나 있습니다. 네임스페이스를 `ConsoleKeyDispatcher`로 맞추고 클래스를 `KeyDispatcher` 같은 역할 이름으로 바꾸는 안이 유력합니다. 3.0.0에서 호환 래퍼 없이 이름을 바로 바꿉니다.

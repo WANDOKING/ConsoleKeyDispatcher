@@ -1,4 +1,4 @@
-namespace ConsoleKeyUtils.Tests;
+namespace ConsoleKeyDispatcher.Tests;
 
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -9,13 +9,13 @@ public class GetJsonDescriptionsTests
     [TestInitialize]
     public void TestInitialize()
     {
-        ConsoleKeyDispatcher.Reset();
+        KeyDispatcher.Reset();
     }
 
     [TestMethod]
     public void GetJsonDescriptions_NoHandlers_ReturnsEmptyHandlerArray()
     {
-        var descriptions = Deserialize(ConsoleKeyDispatcher.GetJsonDescriptions());
+        var descriptions = Deserialize(KeyDispatcher.GetJsonDescriptions());
 
         Assert.AreEqual(0, descriptions.Handlers.Length);
     }
@@ -23,9 +23,9 @@ public class GetJsonDescriptionsTests
     [TestMethod]
     public void GetJsonDescriptions_SingleHandler_ReturnsKeyAndName()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
 
-        var descriptions = Deserialize(ConsoleKeyDispatcher.GetJsonDescriptions());
+        var descriptions = Deserialize(KeyDispatcher.GetJsonDescriptions());
 
         Assert.AreEqual(1, descriptions.Handlers.Length);
         Assert.AreEqual(nameof(ConsoleKey.A), descriptions.Handlers[0].Key);
@@ -35,9 +35,9 @@ public class GetJsonDescriptionsTests
     [TestMethod]
     public void GetJsonDescriptions_HandlerWithoutName_ReturnsNullName()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { });
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { });
 
-        var descriptions = Deserialize(ConsoleKeyDispatcher.GetJsonDescriptions());
+        var descriptions = Deserialize(KeyDispatcher.GetJsonDescriptions());
 
         Assert.AreEqual(1, descriptions.Handlers.Length);
         Assert.IsNull(descriptions.Handlers[0].Name);
@@ -46,9 +46,9 @@ public class GetJsonDescriptionsTests
     [TestMethod]
     public void GetJsonDescriptions_AsyncHandler_IsIncluded()
     {
-        ConsoleKeyDispatcher.BindAsyncHandler(ConsoleKey.B, () => Task.CompletedTask, "AsyncB");
+        KeyDispatcher.BindAsyncHandler(ConsoleKey.B, () => Task.CompletedTask, "AsyncB");
 
-        var descriptions = Deserialize(ConsoleKeyDispatcher.GetJsonDescriptions());
+        var descriptions = Deserialize(KeyDispatcher.GetJsonDescriptions());
 
         Assert.AreEqual(1, descriptions.Handlers.Length);
         Assert.AreEqual(nameof(ConsoleKey.B), descriptions.Handlers[0].Key);
@@ -58,11 +58,11 @@ public class GetJsonDescriptionsTests
     [TestMethod]
     public void GetJsonDescriptions_MultipleHandlers_ContainsAll()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
-        ConsoleKeyDispatcher.BindAsyncHandler(ConsoleKey.B, () => Task.CompletedTask, "HandlerB");
-        ConsoleKeyDispatcher.BindExitHandler();
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindAsyncHandler(ConsoleKey.B, () => Task.CompletedTask, "HandlerB");
+        KeyDispatcher.BindExitHandler();
 
-        var descriptions = Deserialize(ConsoleKeyDispatcher.GetJsonDescriptions());
+        var descriptions = Deserialize(KeyDispatcher.GetJsonDescriptions());
 
         Assert.AreEqual(3, descriptions.Handlers.Length);
         Assert.AreEqual("HandlerA", FindName(descriptions, ConsoleKey.A));
@@ -73,12 +73,12 @@ public class GetJsonDescriptionsTests
     [TestMethod]
     public void GetJsonDescriptions_AfterRemoveHandler_ExcludesRemovedKey()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.B, () => { }, "HandlerB");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindHandler(ConsoleKey.B, () => { }, "HandlerB");
 
-        ConsoleKeyDispatcher.RemoveHandler(ConsoleKey.A);
+        KeyDispatcher.RemoveHandler(ConsoleKey.A);
 
-        var descriptions = Deserialize(ConsoleKeyDispatcher.GetJsonDescriptions());
+        var descriptions = Deserialize(KeyDispatcher.GetJsonDescriptions());
 
         Assert.AreEqual(1, descriptions.Handlers.Length);
         Assert.AreEqual(nameof(ConsoleKey.B), descriptions.Handlers[0].Key);
@@ -87,17 +87,17 @@ public class GetJsonDescriptionsTests
     [TestMethod]
     public void GetJsonDescriptions_NonAsciiName_IsNotEscaped()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "도움말");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "도움말");
 
-        StringAssert.Contains(ConsoleKeyDispatcher.GetJsonDescriptions(), "도움말");
+        StringAssert.Contains(KeyDispatcher.GetJsonDescriptions(), "도움말");
     }
 
     [TestMethod]
     public void GetJsonDescriptions_NameWithQuote_IsEscaped()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "Print \"Hello\"");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "Print \"Hello\"");
 
-        var descriptions = Deserialize(ConsoleKeyDispatcher.GetJsonDescriptions());
+        var descriptions = Deserialize(KeyDispatcher.GetJsonDescriptions());
 
         Assert.AreEqual("Print \"Hello\"", descriptions.Handlers[0].Name);
     }
@@ -105,18 +105,18 @@ public class GetJsonDescriptionsTests
     [TestMethod]
     public void GetJsonDescriptions_ByDefault_IsIndented()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
 
-        StringAssert.Contains(ConsoleKeyDispatcher.GetJsonDescriptions(), Environment.NewLine);
+        StringAssert.Contains(KeyDispatcher.GetJsonDescriptions(), Environment.NewLine);
     }
 
     [TestMethod]
     public void GetJsonDescriptions_NotIndented_IsSingleLine()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.B, () => { }, "HandlerB");
+        KeyDispatcher.BindHandler(ConsoleKey.A, () => { }, "HandlerA");
+        KeyDispatcher.BindHandler(ConsoleKey.B, () => { }, "HandlerB");
 
-        var json = ConsoleKeyDispatcher.GetJsonDescriptions(indented: false);
+        var json = KeyDispatcher.GetJsonDescriptions(indented: false);
 
         Assert.IsFalse(json.Contains('\n'));
         Assert.AreEqual(
