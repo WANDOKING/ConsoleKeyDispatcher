@@ -21,8 +21,6 @@ ConsoleKeyDispatcher는 콘솔 애플리케이션에서 키 입력에 따라 다
 dotnet add package ConsoleKeyDispatcher
 ```
 
-네임스페이스는 패키지 이름과 같은 `ConsoleKeyDispatcher`이고, 진입점은 `KeyDispatcher` 클래스입니다.
-
 ```csharp
 using ConsoleKeyDispatcher;
 ```
