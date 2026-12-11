@@ -21,10 +21,8 @@ ConsoleKeyDispatcher는 콘솔 애플리케이션에서 키 입력에 따라 다
 dotnet add package ConsoleKeyDispatcher
 ```
 
-네임스페이스는 패키지 이름과 달리 `ConsoleKeyUtils`입니다.
-
 ```csharp
-using ConsoleKeyUtils;
+using ConsoleKeyDispatcher;
 ```
 
 ## 사용 예시
@@ -33,49 +31,49 @@ using ConsoleKeyUtils;
 
 ### 시작하기
 
-1. `ConsoleKeyDispatcher.BindHandler` 또는 `ConsoleKeyDispatcher.BindAsyncHandler`로 키와 핸들러를 등록합니다.
-2. `ConsoleKeyDispatcher.BindExitHandler`로 종료 키를 등록합니다(기본 ESC).
-3. 필요하다면 `ConsoleKeyDispatcher.BindHelpHandler`로 도움말 키를 등록합니다(기본 H).
-4. `ConsoleKeyDispatcher.CanReadKeys`로 키 입력을 읽을 수 있는 환경인지 확인합니다.
-5. `ConsoleKeyDispatcher.KeepDispatching()`을 호출하여 입력을 처리합니다. 비동기 핸들러가 많다면 `await ConsoleKeyDispatcher.KeepDispatchingAsync()`를 사용할 수 있습니다.
+1. `KeyDispatcher.BindHandler` 또는 `KeyDispatcher.BindAsyncHandler`로 키와 핸들러를 등록합니다.
+2. `KeyDispatcher.BindExitHandler`로 종료 키를 등록합니다(기본 ESC).
+3. 필요하다면 `KeyDispatcher.BindHelpHandler`로 도움말 키를 등록합니다(기본 H).
+4. `KeyDispatcher.CanReadKeys`로 키 입력을 읽을 수 있는 환경인지 확인합니다.
+5. `KeyDispatcher.KeepDispatching()`을 호출하여 입력을 처리합니다. 비동기 핸들러가 많다면 `await KeyDispatcher.KeepDispatchingAsync()`를 사용할 수 있습니다.
 
 ### 예제 코드
 ```csharp
-ConsoleKeyDispatcher.BindHelpHandler();
+KeyDispatcher.BindHelpHandler();
 
-ConsoleKeyDispatcher.KeyNotRegistered += (sender, e) =>
+KeyDispatcher.KeyNotRegistered += (sender, e) =>
 {
     Console.WriteLine($"Key '{e.Key}' is not registered. Press 'H' for help.");
 };
 
-ConsoleKeyDispatcher.HandlerException += (sender, e) =>
+KeyDispatcher.HandlerException += (sender, e) =>
 {
     Console.WriteLine($"Handler for key '{e.Key}' failed: {e.Exception}");
 };
 
-ConsoleKeyDispatcher.BindExitHandler();
+KeyDispatcher.BindExitHandler();
 
-ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => Console.WriteLine("Hello, World!"), "Print Hello, World!");
+KeyDispatcher.BindHandler(ConsoleKey.A, () => Console.WriteLine("Hello, World!"), "Print Hello, World!");
 
-ConsoleKeyDispatcher.BindHandler(ConsoleKey.B, () => Console.WriteLine(DateTime.Now), "Print DateTime.Now");
+KeyDispatcher.BindHandler(ConsoleKey.B, () => Console.WriteLine(DateTime.Now), "Print DateTime.Now");
 
-ConsoleKeyDispatcher.BindHandler(ConsoleKey.C, () =>
+KeyDispatcher.BindHandler(ConsoleKey.C, () =>
 {
     Console.Clear();
 }, "Console Clear");
 
-ConsoleKeyDispatcher.BindAsyncHandler(ConsoleKey.D, async () =>
+KeyDispatcher.BindAsyncHandler(ConsoleKey.D, async () =>
 {
     await Task.Delay(1000);
     Console.WriteLine("Async operation completed after 1 second.");
 }, "Async Operation");
 
-ConsoleKeyDispatcher.BindHandler(
+KeyDispatcher.BindHandler(
     ConsoleKey.E,
     () => throw new InvalidOperationException("Something went wrong."),
     "Throw Exception");
 
-ConsoleKeyDispatcher.BindAsyncHandler(
+KeyDispatcher.BindAsyncHandler(
     ConsoleKey.F,
     async () =>
     {
@@ -84,14 +82,14 @@ ConsoleKeyDispatcher.BindAsyncHandler(
     },
     "Throw Async Exception");
 
-if (ConsoleKeyDispatcher.CanReadKeys is false)
+if (KeyDispatcher.CanReadKeys is false)
 {
     Console.WriteLine("Key input is not available (e.g. nohup or redirected input). Exiting.");
     return;
 }
 
 Console.WriteLine("Press 'H' for help. Press 'Escape' to exit.");
-ConsoleKeyDispatcher.KeepDispatching();
+KeyDispatcher.KeepDispatching();
 ```
 
 ## 등록된 핸들러 목록 조회
@@ -101,9 +99,9 @@ ConsoleKeyDispatcher.KeepDispatching();
 아래 예시의 출력은 모두 다음과 같이 핸들러를 등록했을 때의 결과입니다. 두 형식 모두 등록 순서를 보장하지 않습니다.
 
 ```csharp
-ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => Console.WriteLine("Hello, World!"), "Print Hello, World!");
-ConsoleKeyDispatcher.BindAsyncHandler(ConsoleKey.C, () => Task.CompletedTask, "Async Operation");
-ConsoleKeyDispatcher.BindExitHandler();
+KeyDispatcher.BindHandler(ConsoleKey.A, () => Console.WriteLine("Hello, World!"), "Print Hello, World!");
+KeyDispatcher.BindAsyncHandler(ConsoleKey.C, () => Task.CompletedTask, "Async Operation");
+KeyDispatcher.BindExitHandler();
 ```
 
 ### 테이블 형식 출력
@@ -111,7 +109,7 @@ ConsoleKeyDispatcher.BindExitHandler();
 `GetTableDescriptions()`는 핸들러 목록을 테이블 문자열로 반환합니다. 키 열을 가장 긴 키 이름에 맞춰 정렬하며, 이름 없이 등록한 핸들러의 이름은 `-`로 표시합니다.
 
 ```csharp
-Console.WriteLine(ConsoleKeyDispatcher.GetTableDescriptions());
+Console.WriteLine(KeyDispatcher.GetTableDescriptions());
 ```
 
 ```
@@ -125,7 +123,7 @@ Escape  Exit Handler
 `BindHelpHandler`로 등록한 도움말 키는 출력이 리디렉션되지 않았고 [`NO_COLOR`](https://no-color.org) 환경 변수가 없을 때 자동으로 키를 밝은 파란색으로 출력합니다.
 
 ```csharp
-Console.WriteLine(ConsoleKeyDispatcher.GetTableDescriptions(colorKeys: true));
+Console.WriteLine(KeyDispatcher.GetTableDescriptions(colorKeys: true));
 ```
 
 ### JSON 형식 출력
@@ -134,10 +132,10 @@ Console.WriteLine(ConsoleKeyDispatcher.GetTableDescriptions(colorKeys: true));
 
 ```csharp
 // 기본값은 들여쓰기 출력입니다.
-Console.WriteLine(ConsoleKeyDispatcher.GetJsonDescriptions());
+Console.WriteLine(KeyDispatcher.GetJsonDescriptions());
 
 // 한 줄로 받고 싶다면 indented: false를 사용합니다.
-Console.WriteLine(ConsoleKeyDispatcher.GetJsonDescriptions(indented: false));
+Console.WriteLine(KeyDispatcher.GetJsonDescriptions(indented: false));
 ```
 
 기본 호출의 출력은 다음과 같습니다.
@@ -170,10 +168,10 @@ Console.WriteLine(ConsoleKeyDispatcher.GetJsonDescriptions(indented: false));
 
 ```csharp
 // H 키를 누르면 등록된 핸들러 목록이 테이블로 출력됩니다.
-ConsoleKeyDispatcher.BindHelpHandler();
+KeyDispatcher.BindHelpHandler();
 
 // 키와 출력 형식을 바꿀 수도 있습니다.
-ConsoleKeyDispatcher.BindHelpHandler(ConsoleKey.F1, DescriptionFormat.Json);
+KeyDispatcher.BindHelpHandler(ConsoleKey.F1, DescriptionFormat.Json);
 ```
 
 핸들러 실행 시점에 목록을 조회하므로, `BindHelpHandler`를 먼저 호출하고 나중에 등록한 핸들러도 출력에 포함됩니다.
@@ -184,16 +182,16 @@ ConsoleKeyDispatcher.BindHelpHandler(ConsoleKey.F1, DescriptionFormat.Json);
 백그라운드 스레드이므로 메인 스레드가 끝나면 디스패칭도 함께 종료되며, 종료 키 입력까지 기다리려면 `JoinBackgroundDispatching()`을 호출합니다.
 
 ```csharp
-ConsoleKeyDispatcher.BindExitHandler();
-ConsoleKeyDispatcher.BindHandler(ConsoleKey.A, () => Console.WriteLine("Hello, World!"), "Print Hello, World!");
+KeyDispatcher.BindExitHandler();
+KeyDispatcher.BindHandler(ConsoleKey.A, () => Console.WriteLine("Hello, World!"), "Print Hello, World!");
 
-ConsoleKeyDispatcher.StartBackgroundDispatching();
+KeyDispatcher.StartBackgroundDispatching();
 
 // 디스패칭과 동시에 다른 작업을 수행합니다.
 DoOtherWork();
 
 // ESC 입력으로 디스패칭이 종료될 때까지 기다립니다.
-ConsoleKeyDispatcher.JoinBackgroundDispatching();
+KeyDispatcher.JoinBackgroundDispatching();
 ```
 
 이전에 시작한 백그라운드 디스패칭이 아직 실행 중일 때 다시 `StartBackgroundDispatching()`을 호출하면 `InvalidOperationException`이 발생합니다.
@@ -206,9 +204,9 @@ ConsoleKeyDispatcher.JoinBackgroundDispatching();
 `CanReadKeys`로 미리 검사해서 다른 분기로 처리할 수 있습니다.
 
 ```csharp
-if (ConsoleKeyDispatcher.CanReadKeys)
+if (KeyDispatcher.CanReadKeys)
 {
-    ConsoleKeyDispatcher.KeepDispatching();
+    KeyDispatcher.KeepDispatching();
 }
 else
 {
@@ -230,19 +228,19 @@ else
 덕분에 핸들러 하나가 실패해도 디스패칭 루프는 중단되지 않지만, **`HandlerException`을 구독하지 않으면 예외가 아무 흔적 없이 사라지므로 반드시 구독하는 것을 권장합니다.**
 
 ```csharp
-ConsoleKeyDispatcher.HandlerException += (sender, e) =>
+KeyDispatcher.HandlerException += (sender, e) =>
 {
     // e.Key: 예외가 발생한 핸들러에 대응하는 키
     // e.Exception: 발생한 예외
     Console.WriteLine($"Handler for key '{e.Key}' failed: {e.Exception}");
 };
 
-ConsoleKeyDispatcher.BindHandler(ConsoleKey.D, () =>
+KeyDispatcher.BindHandler(ConsoleKey.D, () =>
 {
     throw new InvalidOperationException("Something went wrong.");
 }, "Throw Exception");
 
-ConsoleKeyDispatcher.BindAsyncHandler(ConsoleKey.E, async () =>
+KeyDispatcher.BindAsyncHandler(ConsoleKey.E, async () =>
 {
     await Task.Delay(100);
     throw new TimeoutException("Async operation timed out.");
