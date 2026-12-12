@@ -1,11 +1,7 @@
 ﻿<Project>
 
-  <!-- 솔루션의 모든 프로젝트에 공통으로 적용되는 설정입니다 -->
   <PropertyGroup>
-    <!-- 컴파일러·분석기·NuGet 경고를 모두 오류로 처리해 경고 0개를 빌드 단계에서 강제합니다 -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-
-    <!-- MSBuild 자체가 내는 경고(MSB****)도 오류로 처리합니다 -->
     <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
   </PropertyGroup>
 

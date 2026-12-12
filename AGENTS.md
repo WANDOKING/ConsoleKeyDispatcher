@@ -26,6 +26,7 @@
 - 콘솔 전용 라이브러리라 `SynchronizationContext`가 없으므로 `await`는 `ConfigureAwait` 없이 씁니다.
 - 이벤트 인자는 `EventArgs`를 상속한 일반 클래스와 기존 생성자로 작성합니다. record는 `EventArgs`를 상속할 수 없고, 기본 생성자(primary constructor)는 매개변수가 readonly가 아니어서 쓰지 않습니다.
 - XML 문서 주석과 코드 주석은 한국어, 예외 메시지는 영어로 씁니다.
+- 코드나 속성 이름만 봐도 알 수 있는 내용을 되풀이하는 주석은 달지 않습니다. 주석은 코드만으로는 알 수 없는 이유나 제약이 있을 때만 씁니다.
 - 파일 인코딩은 BOM 있는 UTF-8입니다(`.editorconfig`의 `charset = utf-8-bom`). 셸이나 스크립트로 새 파일을 만들면 BOM이 빠지기 쉬우니 확인합니다.
 - `KeyDispatcher`는 전역 상태를 가진 static 클래스입니다. 새 상태를 추가하면 `Reset()`에서도 초기화하고, 테스트 클래스는 `[TestInitialize]`에서 `Reset()`을 호출합니다.
 - 키 입력이 필요한 디스패치 테스트는 `FakeKeyInput.Install(...)`로 콘솔 대신 미리 정한 키를 넣어 작성합니다. 키가 떨어진 채로 읽으면 5초 뒤 예외가 나므로, 종료 키까지 빠짐없이 넣습니다.
