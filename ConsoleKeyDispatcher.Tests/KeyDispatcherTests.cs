@@ -55,14 +55,14 @@ public class KeyDispatcherTests
     {
         KeyDispatcher.BindHandler(ConsoleKey.A, () => { });
 
-        Assert.ThrowsException<ArgumentException>(
+        Assert.ThrowsExactly<ArgumentException>(
             () => KeyDispatcher.BindHandler(ConsoleKey.A, () => { }));
     }
 
     [TestMethod]
     public void BindHandler_NullHandler_ThrowsArgumentNullExceptionAndDoesNotRegister()
     {
-        var ex = Assert.ThrowsException<ArgumentNullException>(
+        var ex = Assert.ThrowsExactly<ArgumentNullException>(
             () => KeyDispatcher.BindHandler(ConsoleKey.A, null!));
 
         Assert.AreEqual("handler", ex.ParamName);
@@ -74,7 +74,7 @@ public class KeyDispatcherTests
     {
         KeyDispatcher.BindHandler(ConsoleKey.A, () => { });
 
-        var ex = Assert.ThrowsException<ArgumentException>(
+        var ex = Assert.ThrowsExactly<ArgumentException>(
             () => KeyDispatcher.BindHandler(ConsoleKey.A, () => { }));
 
         StringAssert.Contains(ex.Message, "A");
@@ -106,14 +106,14 @@ public class KeyDispatcherTests
     {
         KeyDispatcher.BindAsyncHandler(ConsoleKey.A, () => Task.CompletedTask);
 
-        Assert.ThrowsException<ArgumentException>(
+        Assert.ThrowsExactly<ArgumentException>(
             () => KeyDispatcher.BindAsyncHandler(ConsoleKey.A, () => Task.CompletedTask));
     }
 
     [TestMethod]
     public void BindAsyncHandler_NullHandler_ThrowsArgumentNullExceptionAndDoesNotRegister()
     {
-        var ex = Assert.ThrowsException<ArgumentNullException>(
+        var ex = Assert.ThrowsExactly<ArgumentNullException>(
             () => KeyDispatcher.BindAsyncHandler(ConsoleKey.A, null!));
 
         Assert.AreEqual("handler", ex.ParamName);
@@ -125,7 +125,7 @@ public class KeyDispatcherTests
     {
         KeyDispatcher.BindHandler(ConsoleKey.A, () => { });
 
-        Assert.ThrowsException<ArgumentException>(
+        Assert.ThrowsExactly<ArgumentException>(
             () => KeyDispatcher.BindAsyncHandler(ConsoleKey.A, () => Task.CompletedTask));
     }
 
@@ -134,7 +134,7 @@ public class KeyDispatcherTests
     {
         KeyDispatcher.BindAsyncHandler(ConsoleKey.A, () => Task.CompletedTask);
 
-        Assert.ThrowsException<ArgumentException>(
+        Assert.ThrowsExactly<ArgumentException>(
             () => KeyDispatcher.BindHandler(ConsoleKey.A, () => { }));
     }
 
@@ -164,7 +164,7 @@ public class KeyDispatcherTests
     {
         KeyDispatcher.BindExitHandler(ConsoleKey.Escape);
 
-        Assert.ThrowsException<ArgumentException>(
+        Assert.ThrowsExactly<ArgumentException>(
             () => KeyDispatcher.BindExitHandler(ConsoleKey.Escape));
     }
 

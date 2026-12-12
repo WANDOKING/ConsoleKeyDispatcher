@@ -37,7 +37,7 @@ public class BindHelpHandlerTests
     {
         KeyDispatcher.BindHandler(ConsoleKey.H, () => { });
 
-        Assert.ThrowsException<ArgumentException>(() => KeyDispatcher.BindHelpHandler());
+        Assert.ThrowsExactly<ArgumentException>(() => KeyDispatcher.BindHelpHandler());
     }
 
     [TestMethod]
