@@ -35,11 +35,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 테스트 프로젝트가 KeyReader 같은 internal 교체 지점에 접근할 수 있게 합니다 -->
-    <InternalsVisibleTo Include="ConsoleKeyDispatcher.Tests" />
-  </ItemGroup>
-
-  <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 

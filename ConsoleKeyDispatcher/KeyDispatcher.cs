@@ -115,18 +115,6 @@ public static class KeyDispatcher
     public static IEnumerable<(ConsoleKey key, string? name)> HandlerNames => HandlerNamesByKey.Select(kv => (kv.Key, kv.Value));
 
     /// <summary>
-    /// 키 입력 하나를 읽는 함수입니다. 기본값은 <see cref="Console.ReadKey(bool)"/>입니다.
-    /// 테스트에서 콘솔 없이 키 입력을 흉내 낼 때 교체하며, <see cref="Reset"/>하면 기본값으로 돌아갑니다.
-    /// </summary>
-    internal static Func<ConsoleKeyInfo> KeyReader { get; set; } = ReadKeyFromConsole;
-
-    /// <summary>
-    /// 읽을 수 있는 키 입력이 있는지 확인하는 함수입니다. 기본값은 <see cref="Console.KeyAvailable"/>입니다.
-    /// 테스트에서 콘솔 없이 키 입력을 흉내 낼 때 교체하며, <see cref="Reset"/>하면 기본값으로 돌아갑니다.
-    /// </summary>
-    internal static Func<bool> KeyAvailableChecker { get; set; } = IsKeyAvailableOnConsole;
-
-    /// <summary>
     /// 현재 실행 환경에서 콘솔 키 입력을 읽을 수 있는지 여부입니다.
     /// nohup이나 서비스로 실행했거나 표준 입력을 리디렉션한 경우처럼 콘솔 입력이 없는 환경에서는 false입니다.
     /// false인 환경에서 디스패칭을 시도하면 <see cref="InvalidOperationException"/>이 발생하므로, 미리 검사해서 다른 분기로 처리하세요.
@@ -333,8 +321,6 @@ public static class KeyDispatcher
         exitDispatchingSource = new CancellationTokenSource();
         KeyNotRegistered = null;
         HandlerException = null;
-        KeyReader = ReadKeyFromConsole;
-        KeyAvailableChecker = IsKeyAvailableOnConsole;
     }
 
     /// <summary>
@@ -377,7 +363,7 @@ public static class KeyDispatcher
     /// <returns>핸들러를 실행했을 경우 true, 해당하는 키에 대한 핸들러가 입력되지 않았을 경우 false입니다.</returns>
     public static async Task<bool> TryDispatchAsync()
     {
-        var keyInfo = KeyReader();
+        var keyInfo = Console.ReadKey(intercept: true);
 
         if (SyncHandlersByKey.TryGetValue(keyInfo.Key, out var syncHandler))
         {
@@ -418,7 +404,7 @@ public static class KeyDispatcher
     /// </summary>
     public static void DispatchIfKeyAvailable()
     {
-        if (KeyAvailableChecker())
+        if (Console.KeyAvailable)
         {
             TryDispatch();
         }
@@ -431,7 +417,7 @@ public static class KeyDispatcher
     /// <returns>비동기 핸들러 실행 작업입니다.</returns>
     public static Task DispatchIfKeyAvailableAsync()
     {
-        if (KeyAvailableChecker() is false)
+        if (Console.KeyAvailable is false)
         {
             return Task.CompletedTask;
         }
@@ -511,16 +497,6 @@ public static class KeyDispatcher
     public static void JoinBackgroundDispatching()
     {
         backgroundDispatchingThread?.Join();
-    }
-
-    private static ConsoleKeyInfo ReadKeyFromConsole()
-    {
-        return Console.ReadKey(intercept: true);
-    }
-
-    private static bool IsKeyAvailableOnConsole()
-    {
-        return Console.KeyAvailable;
     }
 
     /// <summary>
