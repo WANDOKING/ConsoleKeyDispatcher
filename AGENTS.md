@@ -1,4 +1,4 @@
-# AGENTS.md
+﻿# AGENTS.md
 
 콘솔 키 입력에 핸들러를 바인딩하는 .NET 라이브러리이며, NuGet 패키지 `ConsoleKeyDispatcher`로 배포됩니다.
 
@@ -21,13 +21,15 @@
 
 ## 코드 규칙
 
-- 빌드 경고 0개를 유지합니다. 서드파티 분석기 없이 .NET SDK 내장 분석기(`EnforceCodeStyleInBuild`, `AnalysisLevel`)만 씁니다. 규칙 조정은 억제 속성 대신 `.editorconfig`에서 합니다.
+- 빌드 경고 0개를 유지합니다. 루트의 `Directory.Build.props`에서 `TreatWarningsAsErrors`를 켜 두어 모든 프로젝트에서 경고가 곧 빌드 오류입니다. 서드파티 분석기 없이 .NET SDK 내장 분석기(`EnforceCodeStyleInBuild`, `AnalysisLevel`)만 씁니다. 규칙 조정은 억제 속성 대신 `.editorconfig`에서 합니다.
 - 동기 API가 비동기 구현을 기다릴 때는 `.Result` 대신 `GetAwaiter().GetResult()`를 써서 예외가 `AggregateException`으로 감싸지지 않게 합니다.
 - 콘솔 전용 라이브러리라 `SynchronizationContext`가 없으므로 `await`는 `ConfigureAwait` 없이 씁니다.
 - 이벤트 인자는 `EventArgs`를 상속한 일반 클래스와 기존 생성자로 작성합니다. record는 `EventArgs`를 상속할 수 없고, 기본 생성자(primary constructor)는 매개변수가 readonly가 아니어서 쓰지 않습니다.
 - XML 문서 주석과 코드 주석은 한국어, 예외 메시지는 영어로 씁니다.
-- 파일 인코딩은 BOM 없는 UTF-8입니다(`.editorconfig`의 `charset = utf-8`). Visual Studio에서 새 파일을 만들면 BOM이 붙을 수 있으니 확인합니다.
+- 코드나 속성 이름만 봐도 알 수 있는 내용을 되풀이하는 주석은 달지 않습니다. 주석은 코드만으로는 알 수 없는 이유나 제약이 있을 때만 씁니다.
+- 파일 인코딩은 BOM 있는 UTF-8입니다(`.editorconfig`의 `charset = utf-8-bom`). 셸이나 스크립트로 새 파일을 만들면 BOM이 빠지기 쉬우니 확인합니다.
 - `KeyDispatcher`는 전역 상태를 가진 static 클래스입니다. 새 상태를 추가하면 `Reset()`에서도 초기화하고, 테스트 클래스는 `[TestInitialize]`에서 `Reset()`을 호출합니다.
+- 테스트를 위해 라이브러리 코드(`KeyDispatcher` 등)를 바꾸지 않습니다. 테스트용 internal 교체 지점이나 `InternalsVisibleTo`도 추가하지 않고, public API로 검증할 수 있는 범위만 테스트합니다.
 
 ## 문서
 
