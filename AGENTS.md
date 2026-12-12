@@ -1,6 +1,6 @@
-# AGENTS.md
+﻿# AGENTS.md
 
-콘솔 키 입력에 핸들러를 바인딩하는 .NET 8 라이브러리이며, NuGet 패키지 `ConsoleKeyDispatcher`로 배포됩니다.
+콘솔 키 입력에 핸들러를 바인딩하는 .NET 라이브러리이며, NuGet 패키지 `ConsoleKeyDispatcher`로 배포됩니다.
 
 ## 배포 흐름
 
@@ -9,6 +9,14 @@
 - 버전은 SemVer를 따릅니다. public API의 이름·시그니처·동작이 바뀌면 메이저를 올립니다.
 - 버전만 올리는 커밋은 `version: 버전 X.Y.Z 배포 준비` 형식으로 따로 만듭니다.
 - nuget.org 패키지는 CI에서만 만듭니다. `ContinuousIntegrationBuild`가 CI에서만 켜져서 PDB의 소스 경로가 `/_/`로 정규화되기 때문입니다. 로컬에서 pack한 패키지에는 로컬 경로가 남습니다.
+
+### 배포 절차
+
+1. `develop`에서 `ConsoleKeyDispatcher/ConsoleKeyDispatcher.csproj`의 `<Version>` 한 줄만 바꿔 `version: 버전 X.Y.Z 배포 준비`로 커밋하고 push합니다.
+2. `develop` → `main` PR을 `version X.Y.Z deploy` 제목으로 올립니다.
+3. merge commit 방식으로 머지합니다. 5단계에서 `develop`을 fast-forward하려면 `main`에 `develop`의 커밋이 그대로 들어가야 합니다.
+4. `main` push로 CI가 `build-and-test`(Debug·Release)를 거쳐 `publish` 잡을 실행합니다. `publish`는 pack, `NUGET_API_KEY` 시크릿으로 nuget.org push, 머지 커밋에 `vX.Y.Z` 태그 push를 차례로 합니다. Actions에서 `publish` 잡 성공과 태그 생성을 확인합니다.
+5. `develop`을 `main`의 머지 커밋으로 fast-forward하고(`git switch develop && git merge --ff-only origin/main && git push`) 다음 작업을 이어 갑니다.
 
 ## 빌드·패키징
 
@@ -21,18 +29,17 @@
 
 ## 코드 규칙
 
-- 빌드 경고 0개를 유지합니다. 서드파티 분석기 없이 .NET SDK 내장 분석기(`EnforceCodeStyleInBuild`, `AnalysisLevel`)만 씁니다. 규칙 조정은 억제 속성 대신 `.editorconfig`에서 합니다.
+- 빌드 경고 0개를 유지합니다. 루트의 `Directory.Build.props`에서 `TreatWarningsAsErrors`를 켜 두어 모든 프로젝트에서 경고가 곧 빌드 오류입니다. 서드파티 분석기 없이 .NET SDK 내장 분석기(`EnforceCodeStyleInBuild`, `AnalysisLevel`)만 씁니다. 규칙 조정은 억제 속성 대신 `.editorconfig`에서 합니다.
 - 동기 API가 비동기 구현을 기다릴 때는 `.Result` 대신 `GetAwaiter().GetResult()`를 써서 예외가 `AggregateException`으로 감싸지지 않게 합니다.
 - 콘솔 전용 라이브러리라 `SynchronizationContext`가 없으므로 `await`는 `ConfigureAwait` 없이 씁니다.
 - 이벤트 인자는 `EventArgs`를 상속한 일반 클래스와 기존 생성자로 작성합니다. record는 `EventArgs`를 상속할 수 없고, 기본 생성자(primary constructor)는 매개변수가 readonly가 아니어서 쓰지 않습니다.
 - XML 문서 주석과 코드 주석은 한국어, 예외 메시지는 영어로 씁니다.
-- `ConsoleKeyDispatcher`는 전역 상태를 가진 static 클래스입니다. 새 상태를 추가하면 `Reset()`에서도 초기화하고, 테스트 클래스는 `[TestInitialize]`에서 `Reset()`을 호출합니다.
+- 코드나 속성 이름만 봐도 알 수 있는 내용을 되풀이하는 주석은 달지 않습니다. 주석은 코드만으로는 알 수 없는 이유나 제약이 있을 때만 씁니다.
+- 파일 인코딩은 BOM 있는 UTF-8입니다(`.editorconfig`의 `charset = utf-8-bom`). 셸이나 스크립트로 새 파일을 만들면 BOM이 빠지기 쉬우니 확인합니다.
+- `KeyDispatcher`는 전역 상태를 가진 static 클래스입니다. 새 상태를 추가하면 `Reset()`에서도 초기화하고, 테스트 클래스는 `[TestInitialize]`에서 `Reset()`을 호출합니다.
+- 테스트를 위해 라이브러리 코드(`KeyDispatcher` 등)를 바꾸지 않습니다. 테스트용 internal 교체 지점이나 `InternalsVisibleTo`도 추가하지 않고, public API로 검증할 수 있는 범위만 테스트합니다.
 
 ## 문서
 
 - `README.md`는 NuGet 패키지 페이지에도 그대로 실립니다. public API를 바꾸면 같은 커밋에서 README를 갱신합니다.
 - README의 "예제 코드"는 `ConsoleKeyDispatcher.Example/Program.cs`의 `Main` 본문과 같게 유지합니다.
-
-## TODO
-
-- **네임스페이스와 클래스 이름 정리**: 네임스페이스와 클래스가 같은 이름이면 충돌하므로 네임스페이스를 임시로 `ConsoleKeyUtils`로 두었습니다. 그래서 패키지 ID(`ConsoleKeyDispatcher`)와 네임스페이스가 어긋나 있습니다. 네임스페이스를 `ConsoleKeyDispatcher`로 맞추고 클래스를 `KeyDispatcher` 같은 역할 이름으로 바꾸는 안이 유력합니다. 3.0.0에서 호환 래퍼 없이 이름을 바로 바꿉니다.

@@ -1,4 +1,4 @@
-namespace ConsoleKeyUtils.Tests;
+﻿namespace ConsoleKeyDispatcher.Tests;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -8,15 +8,15 @@ public class BindHelpHandlerTests
     [TestInitialize]
     public void TestInitialize()
     {
-        ConsoleKeyDispatcher.Reset();
+        KeyDispatcher.Reset();
     }
 
     [TestMethod]
     public void BindHelpHandler_DefaultKey_RegistersOnH()
     {
-        ConsoleKeyDispatcher.BindHelpHandler();
+        KeyDispatcher.BindHelpHandler();
 
-        var handlers = ConsoleKeyDispatcher.HandlerNames.ToList();
+        var handlers = KeyDispatcher.HandlerNames.ToList();
         Assert.AreEqual(1, handlers.Count);
         Assert.AreEqual(ConsoleKey.H, handlers[0].key);
         Assert.AreEqual("Help Handler", handlers[0].name);
@@ -25,9 +25,9 @@ public class BindHelpHandlerTests
     [TestMethod]
     public void BindHelpHandler_CustomKey_RegistersOnGivenKey()
     {
-        ConsoleKeyDispatcher.BindHelpHandler(ConsoleKey.F1);
+        KeyDispatcher.BindHelpHandler(ConsoleKey.F1);
 
-        var handlers = ConsoleKeyDispatcher.HandlerNames.ToList();
+        var handlers = KeyDispatcher.HandlerNames.ToList();
         Assert.AreEqual(1, handlers.Count);
         Assert.AreEqual(ConsoleKey.F1, handlers[0].key);
     }
@@ -35,29 +35,50 @@ public class BindHelpHandlerTests
     [TestMethod]
     public void BindHelpHandler_DuplicateKey_ThrowsArgumentException()
     {
-        ConsoleKeyDispatcher.BindHandler(ConsoleKey.H, () => { });
+        KeyDispatcher.BindHandler(ConsoleKey.H, () => { });
 
-        Assert.ThrowsException<ArgumentException>(() => ConsoleKeyDispatcher.BindHelpHandler());
+        Assert.ThrowsExactly<ArgumentException>(() => KeyDispatcher.BindHelpHandler());
     }
 
     [TestMethod]
     public void BindHelpHandler_IsIncludedInJsonDescriptions()
     {
-        ConsoleKeyDispatcher.BindHelpHandler();
+        KeyDispatcher.BindHelpHandler();
 
-        StringAssert.Contains(ConsoleKeyDispatcher.GetJsonDescriptions(indented: false), "\"Key\":\"H\",\"Name\":\"Help Handler\"");
+        StringAssert.Contains(KeyDispatcher.GetJsonDescriptions(indented: false), "\"Key\":\"H\",\"Name\":\"Help Handler\"");
     }
 
     [TestMethod]
     public void BindHelpHandler_AfterRemove_CanBeRegisteredAgain()
     {
-        ConsoleKeyDispatcher.BindHelpHandler();
-        ConsoleKeyDispatcher.RemoveHandler(ConsoleKey.H);
+        KeyDispatcher.BindHelpHandler();
+        KeyDispatcher.RemoveHandler(ConsoleKey.H);
 
-        ConsoleKeyDispatcher.BindHelpHandler(ConsoleKey.F1);
+        KeyDispatcher.BindHelpHandler(ConsoleKey.F1);
 
-        var handlers = ConsoleKeyDispatcher.HandlerNames.ToList();
+        var handlers = KeyDispatcher.HandlerNames.ToList();
         Assert.AreEqual(1, handlers.Count);
         Assert.AreEqual(ConsoleKey.F1, handlers[0].key);
+    }
+
+    [TestMethod]
+    public void BindHelpHandler_JsonFormat_RegistersHelpHandler()
+    {
+        KeyDispatcher.BindHelpHandler(ConsoleKey.F1, DescriptionFormat.Json);
+
+        var handlers = KeyDispatcher.HandlerNames.ToList();
+        Assert.AreEqual(1, handlers.Count);
+        Assert.AreEqual(ConsoleKey.F1, handlers[0].key);
+        Assert.AreEqual("Help Handler", handlers[0].name);
+    }
+
+    [TestMethod]
+    public void BindHelpHandler_UndefinedFormat_ThrowsArgumentOutOfRangeExceptionAndDoesNotRegister()
+    {
+        var ex = Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            () => KeyDispatcher.BindHelpHandler(ConsoleKey.H, (DescriptionFormat)99));
+
+        Assert.AreEqual("format", ex.ParamName);
+        Assert.IsFalse(KeyDispatcher.HandlerNames.Any());
     }
 }

@@ -1,7 +1,9 @@
-﻿namespace ConsoleKeyUtils;
+﻿namespace ConsoleKeyDispatcher;
 
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 /// <summary>
 /// 등록되지 않은 키가 입력되었을 때 발생하는 이벤트의 인자입니다.
@@ -51,31 +53,51 @@ public class HandlerExceptionEventArgs : EventArgs
 }
 
 /// <summary>
+/// 설명의 포맷입니다.
+/// </summary>
+public enum DescriptionFormat
+{
+    /// <summary>
+    /// 테이블 형태의 설명 포맷입니다.
+    /// </summary>
+    Table,
+
+    /// <summary>
+    /// JSON 형태의 설명 포맷입니다.
+    /// </summary>
+    Json,
+}
+
+/// <summary>
 /// 콘솔 키 입력에 따른 핸들러를 등록하고 실행하는 디스패처입니다.
 /// </summary>
-public static class ConsoleKeyDispatcher
+public static class KeyDispatcher
 {
     private const string BackgroundDispatchingThreadName = "ConsoleKeyDispatcher";
+
+    private const string AnsiEscape = "\u001b";
+    private const string AnsiBrightBlueForeground = AnsiEscape + "[94m";
+    private const string AnsiResetColor = AnsiEscape + "[0m";
 
     private static readonly Dictionary<ConsoleKey, string?> HandlerNamesByKey = new Dictionary<ConsoleKey, string?>();
     private static readonly Dictionary<ConsoleKey, Func<Task>> AsyncHandlersByKey = new Dictionary<ConsoleKey, Func<Task>>();
     private static readonly Dictionary<ConsoleKey, Action> SyncHandlersByKey = new Dictionary<ConsoleKey, Action>();
-    private static readonly JsonSerializerOptions CompactJsonOptions = new JsonSerializerOptions
+    private static CancellationTokenSource exitDispatchingSource = new CancellationTokenSource();
+    private static Thread? backgroundDispatchingThread;
+
+    private static readonly HandlerDescriptionsJsonContext CompactJsonContext = new HandlerDescriptionsJsonContext(new JsonSerializerOptions
     {
         WriteIndented = false,
 
         // 한글 등 비 ASCII 핸들러 이름이 \uXXXX로 이스케이프되지 않고 그대로 출력되도록 합니다.
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
+    });
 
-    private static readonly JsonSerializerOptions IndentedJsonOptions = new JsonSerializerOptions
+    private static readonly HandlerDescriptionsJsonContext IndentedJsonContext = new HandlerDescriptionsJsonContext(new JsonSerializerOptions
     {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
-    private static CancellationTokenSource exitDispatchingSource = new CancellationTokenSource();
-    private static Thread? backgroundDispatchingThread;
+    });
 
     /// <summary>
     /// 등록되지 않은 키가 입력되었을 때 발생하는 이벤트입니다.
@@ -93,6 +115,38 @@ public static class ConsoleKeyDispatcher
     public static IEnumerable<(ConsoleKey key, string? name)> HandlerNames => HandlerNamesByKey.Select(kv => (kv.Key, kv.Value));
 
     /// <summary>
+    /// 현재 실행 환경에서 콘솔 키 입력을 읽을 수 있는지 여부입니다.
+    /// nohup이나 서비스로 실행했거나 표준 입력을 리디렉션한 경우처럼 콘솔 입력이 없는 환경에서는 false입니다.
+    /// false인 환경에서 디스패칭을 시도하면 <see cref="InvalidOperationException"/>이 발생하므로, 미리 검사해서 다른 분기로 처리하세요.
+    /// </summary>
+    public static bool CanReadKeys
+    {
+        get
+        {
+            if (Console.IsInputRedirected)
+            {
+                return false;
+            }
+
+            // 콘솔 자체가 없는 경우는 IsInputRedirected만으로 다 잡히지 않으므로,
+            // 입력을 소비하지 않는 KeyAvailable을 시험 삼아 읽어 봅니다.
+            try
+            {
+                _ = Console.KeyAvailable;
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
     /// 등록된 핸들러들의 키와 이름을 JSON 문자열로 반환합니다.
     /// Handlers 프로퍼티 아래에 Key와 Name을 가지는 객체의 배열 형태이며, 이름이 없는 핸들러의 Name은 null입니다.
     /// </summary>
@@ -100,12 +154,70 @@ public static class ConsoleKeyDispatcher
     /// <returns>등록된 핸들러들의 키와 이름을 담은 JSON 문자열입니다.</returns>
     public static string GetJsonDescriptions(bool indented = true)
     {
-        var descriptions = new
-        {
-            Handlers = HandlerNamesByKey.Select(kv => new { Key = kv.Key.ToString(), Name = kv.Value }).ToArray(),
-        };
+        var descriptions = new HandlerDescriptions(
+            HandlerNamesByKey.Select(kv => new HandlerDescription(kv.Key.ToString(), kv.Value)).ToArray());
 
-        return JsonSerializer.Serialize(descriptions, indented ? IndentedJsonOptions : CompactJsonOptions);
+        // 리플렉션 대신 소스 생성기가 만든 메타데이터로 직렬화해서 Native AOT/트리밍 환경에서도 동작합니다.
+        var context = indented ? IndentedJsonContext : CompactJsonContext;
+        return JsonSerializer.Serialize(descriptions, context.HandlerDescriptions);
+    }
+
+    /// <summary>
+    /// 등록된 핸들러들의 키와 이름을 테이블 문자열로 반환합니다.
+    /// 첫 줄은 KEY, NAME 헤더이고, 이후 핸들러마다 한 줄씩 키 열을 가장 긴 키 이름에 맞춰 정렬합니다.
+    /// 이름이 없는 핸들러의 이름은 "-"로 표시하며, 마지막 줄 끝에는 줄바꿈을 붙이지 않습니다.
+    /// </summary>
+    /// <param name="colorKeys">
+    /// 출력 내용에 색을 칠할지 여부입니다. 기본값은 false입니다.
+    /// 출력이 파일이나 파이프로 리디렉션되면 이스케이프 문자가 그대로 남으므로, 콘솔에 직접 출력할 때만 사용하세요.
+    /// </param>
+    /// <returns>등록된 핸들러들의 키와 이름을 담은 테이블 문자열입니다.</returns>
+    public static string GetTableDescriptions(bool colorKeys = false)
+    {
+        const string KeyHeader = "KEY";
+        const string NameHeader = "NAME";
+        const string ColumnGap = "  ";
+
+        var rows = HandlerNamesByKey.Select(kv => (Key: kv.Key.ToString(), Name: kv.Value ?? "-")).ToList();
+
+        // NOTE: 키 이름은 ConsoleKey 열거형 이름이라 항상 ASCII이므로 문자 수로 정렬해도 어긋나지 않습니다.
+        // 이름 열은 마지막 열이라 한글처럼 폭이 넓은 문자가 있어도 정렬에 영향을 주지 않습니다.
+        int keyWidth = rows.Select(row => row.Key.Length).Append(KeyHeader.Length).Max();
+
+        var builder = new StringBuilder();
+
+        AppendRow(KeyHeader, NameHeader, colorKey: false);
+
+        foreach (var (Key, Name) in rows)
+        {
+            builder.AppendLine();
+            AppendRow(Key, Name, colorKeys);
+        }
+
+        return builder.ToString();
+
+
+        void AppendRow(string key, string name, bool colorKey)
+        {
+            // 키
+            if (colorKey)
+            {
+                builder.Append(AnsiBrightBlueForeground).Append(key).Append(AnsiResetColor);
+            }
+            else
+            {
+                builder.Append(key);
+            }
+
+            // 키 정렬 공백
+            builder.Append(' ', keyWidth - key.Length);
+
+            // 열 구분 공백
+            builder.Append(ColumnGap);
+
+            // 이름
+            builder.Append(name);
+        }
     }
 
     /// <summary>
@@ -160,13 +272,22 @@ public static class ConsoleKeyDispatcher
     }
 
     /// <summary>
-    /// <see cref="GetJsonDescriptions(bool)"/>의 결과를 콘솔에 출력하는 핸들러를 등록합니다.
+    /// 등록된 모든 핸들러들의 키와 설명 목록을 콘솔에 출력하는 핸들러를 등록합니다.
     /// </summary>
     /// <param name="key">입력 키입니다.</param>
-    /// <param name="indented">출력할 JSON의 들여쓰기 여부입니다. 기본값은 true입니다.</param>
-    public static void BindHelpHandler(ConsoleKey key = ConsoleKey.H, bool indented = true)
+    /// <param name="format">출력할 형식입니다.</param>
+    public static void BindHelpHandler(ConsoleKey key = ConsoleKey.H, DescriptionFormat format = DescriptionFormat.Table)
     {
-        BindHandler(key, () => Console.WriteLine(GetJsonDescriptions(indented)), "Help Handler");
+        const string HelpHandlerName = "Help Handler";
+
+        Action helpHandler = format switch
+        {
+            DescriptionFormat.Table => static () => Console.WriteLine(GetTableDescriptions(colorKeys: CanUseConsoleColors())),
+            DescriptionFormat.Json => static () => Console.WriteLine(GetJsonDescriptions(indented: true)),
+            _ => throw new ArgumentOutOfRangeException(nameof(format), "Invalid description format."),
+        };
+
+        BindHandler(key, helpHandler, HelpHandlerName);
     }
 
     /// <summary>
@@ -377,4 +498,50 @@ public static class ConsoleKeyDispatcher
     {
         backgroundDispatchingThread?.Join();
     }
+
+    /// <summary>
+    /// 콘솔 출력에 ANSI 색을 써도 되는지 여부입니다.
+    /// 출력이 리디렉션되었거나 NO_COLOR 환경 변수(https://no-color.org)가 설정되어 있으면 false입니다.
+    /// </summary>
+    private static bool CanUseConsoleColors()
+    {
+        return Console.IsOutputRedirected is false && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"));
+    }
+}
+
+/// <summary>
+/// <see cref="KeyDispatcher.GetJsonDescriptions(bool)"/>가 출력하는 JSON의 최상위 객체입니다.
+/// </summary>
+internal sealed class HandlerDescriptions
+{
+    public HandlerDescriptions(HandlerDescription[] handlers)
+    {
+        Handlers = handlers;
+    }
+
+    public HandlerDescription[] Handlers { get; }
+}
+
+/// <summary>
+/// 등록된 핸들러 하나의 키와 이름입니다.
+/// </summary>
+internal sealed class HandlerDescription
+{
+    public HandlerDescription(string key, string? name)
+    {
+        Key = key;
+        Name = name;
+    }
+
+    public string Key { get; }
+
+    public string? Name { get; }
+}
+
+/// <summary>
+/// <see cref="HandlerDescriptions"/>의 JSON 직렬화 메타데이터를 컴파일 시점에 생성하는 컨텍스트입니다.
+/// </summary>
+[JsonSerializable(typeof(HandlerDescriptions))]
+internal sealed partial class HandlerDescriptionsJsonContext : JsonSerializerContext
+{
 }

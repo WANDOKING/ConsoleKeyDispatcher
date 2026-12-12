@@ -1,4 +1,8 @@
-﻿[*.cs]
+﻿# 모든 텍스트 파일은 BOM 있는 UTF-8로 저장합니다
+[*]
+charset = utf-8-bom
+
+[*.cs]
 
 # IDE0090: Use 'new(...)'
 dotnet_diagnostic.IDE0090.severity = none
@@ -11,3 +15,6 @@ dotnet_diagnostic.IDE0028.severity = none
 
 # IDE0290: Use primary constructor
 dotnet_diagnostic.IDE0290.severity = none
+
+# IDE0305: Simplify collection initialization
+dotnet_diagnostic.IDE0305.severity = none
