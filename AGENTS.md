@@ -12,8 +12,6 @@
 
 ### 배포 절차
 
-2.2.0 배포(`5fba6b8`, PR #7)에서 실제로 거친 순서입니다.
-
 1. `develop`에서 `ConsoleKeyDispatcher/ConsoleKeyDispatcher.csproj`의 `<Version>` 한 줄만 바꿔 `version: 버전 X.Y.Z 배포 준비`로 커밋하고 push합니다.
 2. `develop` → `main` PR을 `version X.Y.Z deploy` 제목으로 올립니다.
 3. merge commit 방식으로 머지합니다. 5단계에서 `develop`을 fast-forward하려면 `main`에 `develop`의 커밋이 그대로 들어가야 합니다.
