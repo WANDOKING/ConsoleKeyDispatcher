@@ -10,6 +10,14 @@
 - 버전만 올리는 커밋은 `version: 버전 X.Y.Z 배포 준비` 형식으로 따로 만듭니다.
 - nuget.org 패키지는 CI에서만 만듭니다. `ContinuousIntegrationBuild`가 CI에서만 켜져서 PDB의 소스 경로가 `/_/`로 정규화되기 때문입니다. 로컬에서 pack한 패키지에는 로컬 경로가 남습니다.
 
+### 배포 절차
+
+1. `develop`에서 `ConsoleKeyDispatcher/ConsoleKeyDispatcher.csproj`의 `<Version>` 한 줄만 바꿔 `version: 버전 X.Y.Z 배포 준비`로 커밋하고 push합니다.
+2. `develop` → `main` PR을 `version X.Y.Z deploy` 제목으로 올립니다.
+3. merge commit 방식으로 머지합니다. 5단계에서 `develop`을 fast-forward하려면 `main`에 `develop`의 커밋이 그대로 들어가야 합니다.
+4. `main` push로 CI가 `build-and-test`(Debug·Release)를 거쳐 `publish` 잡을 실행합니다. `publish`는 pack, `NUGET_API_KEY` 시크릿으로 nuget.org push, 머지 커밋에 `vX.Y.Z` 태그 push를 차례로 합니다. Actions에서 `publish` 잡 성공과 태그 생성을 확인합니다.
+5. `develop`을 `main`의 머지 커밋으로 fast-forward하고(`git switch develop && git merge --ff-only origin/main && git push`) 다음 작업을 이어 갑니다.
+
 ## 빌드·패키징
 
 - 솔루션이 `.slnx`라서 .NET 10 SDK가 필요합니다. 대상 프레임워크는 net8.0이므로 CI는 테스트용 8.0 런타임과 10.0 SDK를 함께 설치합니다.
