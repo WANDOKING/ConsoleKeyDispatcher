@@ -188,10 +188,10 @@ public static class KeyDispatcher
 
         AppendRow(KeyHeader, NameHeader, colorKey: false);
 
-        foreach (var row in rows)
+        foreach (var (Key, Name) in rows)
         {
             builder.AppendLine();
-            AppendRow(row.Key, row.Name, colorKeys);
+            AppendRow(Key, Name, colorKeys);
         }
 
         return builder.ToString();
